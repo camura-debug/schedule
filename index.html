@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Schedule Planner - Private</title>
+    <title>Schedule Planner - GitHub Pages Ready</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;700&display=swap');
@@ -21,7 +21,6 @@
             font-weight: 700;
         }
 
-        /* 撮影用モードのオーバーレイ */
         #screenshot-overlay {
             display: none;
             position: fixed;
@@ -35,7 +34,6 @@
             padding: 20px 0;
         }
 
-        /* スマホ画面サイズに固定 */
         .phone-canvas {
             width: 375px;
             min-height: 667px;
@@ -49,7 +47,6 @@
         .no-scrollbar::-webkit-scrollbar { display: none; }
         textarea { overflow-y: hidden; }
         
-        /* 保存中アニメーション */
         .status-dot {
             height: 8px;
             width: 8px;
@@ -71,39 +68,35 @@
                 <div class="text-center mb-6 border-b border-slate-100 pb-4">
                     <h2 id="ss-date" class="text-xl font-bold text-slate-800"></h2>
                 </div>
-                <div id="ss-list-container" class="space-y-4">
-                    <!-- タスクと備考がここに入る -->
-                </div>
-                <div class="mt-10 text-center text-[10px] text-slate-300 uppercase tracking-widest">
-                    - End of Schedule -
-                </div>
+                <div id="ss-list-container" class="space-y-4"></div>
+                <div class="mt-10 text-center text-[10px] text-slate-300 uppercase tracking-widest">- End of Schedule -</div>
             </div>
             <button class="text-slate-400 text-sm hover:text-white transition">枠外をクリックして戻る</button>
         </div>
     </div>
 
     <div class="max-w-5xl mx-auto px-4 py-8">
-        <header class="flex items-center justify-between mb-8">
+        <header class="flex flex-col md:flex-row items-center justify-between mb-8 gap-4">
             <h1 class="text-2xl font-bold text-slate-800 flex items-center gap-2 italic">
                 Schedule Planner
             </h1>
-            <div class="flex items-center gap-4">
-                <div id="save-indicator" class="flex items-center text-xs font-medium text-slate-400">
-                    <span class="status-dot bg-slate-300"></span>
-                    <span id="save-status">読み込み中...</span>
+            <div class="flex items-center gap-3">
+                <div id="save-indicator" class="flex items-center text-xs font-medium text-slate-400 mr-2">
+                    <span class="status-dot bg-green-500"></span>
+                    <span id="save-status">ローカル保存済み</span>
                 </div>
+                <button onclick="exportData()" class="text-xs text-slate-500 hover:text-blue-600 border border-slate-200 bg-white px-3 py-2 rounded-lg transition">共有用エクスポート</button>
+                <button onclick="importData()" class="text-xs text-slate-500 hover:text-blue-600 border border-slate-200 bg-white px-3 py-2 rounded-lg transition">インポート</button>
                 <button onclick="openScreenshotMode()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold transition-all shadow-md active:scale-95 text-sm">
                     撮影モード
                 </button>
             </div>
         </header>
 
-        <!-- タブバー -->
         <div class="flex items-end overflow-x-auto no-scrollbar mb-[-1px] relative z-10 gap-1" id="tabs-bar">
             <button onclick="addNewDay()" class="px-4 py-2 mb-1 bg-slate-200 hover:bg-slate-300 text-slate-600 rounded-t-lg transition-colors shrink-0 font-bold text-xl">+</button>
         </div>
 
-        <!-- メインエリア -->
         <div class="bg-white rounded-b-2xl rounded-tr-2xl shadow-sm border border-slate-200 p-6 min-h-[600px]">
             <div class="mb-6 border-b border-slate-100 pb-4">
                 <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">Current Date</label>
@@ -111,7 +104,6 @@
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                <!-- 入力側 -->
                 <div class="space-y-4">
                     <div class="flex items-center justify-between">
                         <label class="text-sm font-bold text-slate-700">スケジュールテキスト</label>
@@ -121,16 +113,13 @@
                         id="day-input" 
                         oninput="handleTextInput(); autoResizeInput(this);"
                         class="w-full min-h-[450px] p-5 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-4 focus:ring-blue-500/5 focus:border-blue-500 outline-none transition-all resize-none text-slate-700 leading-relaxed text-sm"
-                        placeholder="例:&#13;7:30 起床&#13;9:00 集中時間&#13;12:00 休憩"
+                        placeholder="7:30 起床"
                     ></textarea>
                 </div>
 
-                <!-- プレビュー側 -->
                 <div class="space-y-4">
                     <label class="text-sm font-bold text-slate-700">タスクプレビュー（備考入力）</label>
-                    <div id="list-container" class="space-y-3">
-                        <!-- タスクカードが自動生成 -->
-                    </div>
+                    <div id="list-container" class="space-y-3"></div>
                 </div>
             </div>
         </div>
@@ -140,25 +129,22 @@
         const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
         let days = [];
         let activeDayId = null;
-        let saveTimeout = null;
 
-        // データ読み込み
-        async function loadData() {
-            updateStatus("connecting", "サーバーに接続中...");
+        const STORAGE_KEY = 'schedule_planner_v2_data';
+
+        function loadData() {
             try {
-                const response = await fetch('save_schedule.php?action=load');
-                const data = await response.json();
-                if (data && Array.isArray(data) && data.length > 0) {
-                    days = data;
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    days = JSON.parse(saved);
                 } else {
                     days = [{ id: Date.now(), date: getTodayString(), rawText: "", tasks: [] }];
                 }
                 activeDayId = days[0].id;
                 renderTabs();
                 loadDayContent();
-                updateStatus("success", "同期済み");
             } catch (e) {
-                updateStatus("error", "オフラインモード");
+                console.error("Load failed", e);
                 days = [{ id: Date.now(), date: getTodayString(), rawText: "", tasks: [] }];
                 activeDayId = days[0].id;
                 renderTabs();
@@ -166,36 +152,15 @@
             }
         }
 
-        // データ保存
-        async function saveData() {
-            updateStatus("connecting", "保存中...");
+        function saveData() {
             try {
-                const response = await fetch('save_schedule.php?action=save', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(days)
-                });
-                if (response.ok) updateStatus("success", "同期済み");
-                else updateStatus("error", "保存失敗");
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(days));
+                const dot = document.querySelector('.status-dot');
+                dot.classList.add('animate-ping');
+                setTimeout(() => dot.classList.remove('animate-ping'), 500);
             } catch (e) {
-                updateStatus("error", "ネットワークエラー");
+                alert("保存に失敗しました。容量がいっぱいの可能性があります。");
             }
-        }
-
-        function triggerAutoSave() {
-            clearTimeout(saveTimeout);
-            saveTimeout = setTimeout(saveData, 1000);
-        }
-
-        function updateStatus(type, msg) {
-            const dot = document.querySelector('.status-dot');
-            const statusText = document.getElementById('save-status');
-            statusText.textContent = msg;
-            
-            dot.className = "status-dot ";
-            if (type === "success") dot.classList.add("bg-green-500");
-            else if (type === "connecting") dot.classList.add("bg-blue-500", "animate-pulse");
-            else dot.classList.add("bg-red-500");
         }
 
         function getTodayString() {
@@ -213,7 +178,6 @@
             document.getElementById('ss-date').textContent = d.date;
             const container = document.getElementById('ss-list-container');
             container.innerHTML = '';
-
             d.tasks.forEach(task => {
                 const card = document.createElement('div');
                 card.className = "border-b border-slate-50 pb-3";
@@ -228,7 +192,6 @@
                 `;
                 container.appendChild(card);
             });
-
             document.getElementById('screenshot-overlay').style.display = 'block';
             document.body.style.overflow = 'hidden';
         }
@@ -263,7 +226,7 @@
             activeDayId = newDay.id;
             renderTabs();
             loadDayContent();
-            triggerAutoSave();
+            saveData();
         }
 
         function deleteDay(id) {
@@ -271,12 +234,12 @@
             if (activeDayId === id) activeDayId = days[days.length-1].id;
             renderTabs();
             loadDayContent();
-            triggerAutoSave();
+            saveData();
         }
 
         function updateCurrentDayTitle(val) {
             const d = days.find(d => d.id === activeDayId);
-            if (d) { d.date = val; renderTabs(); triggerAutoSave(); }
+            if (d) { d.date = val; renderTabs(); saveData(); }
         }
 
         function handleTextInput() {
@@ -294,7 +257,7 @@
                 return { id: i, time, content, note: exist.note, completed: exist.completed };
             });
             renderTaskList();
-            triggerAutoSave();
+            saveData();
         }
 
         function loadDayContent() {
@@ -322,14 +285,40 @@
                     <textarea placeholder="メモ・備考..." class="w-full bg-slate-50 border border-slate-100 rounded-lg px-3 py-2 text-xs mt-3 outline-none focus:bg-white focus:border-blue-200 transition-colors resize-none">${task.note}</textarea>
                 `;
                 const check = card.querySelector('input[type="checkbox"]');
-                check.onchange = () => { task.completed = check.checked; renderTaskList(); triggerAutoSave(); };
+                check.onchange = () => { task.completed = check.checked; renderTaskList(); saveData(); };
                 const noteInput = card.querySelector('textarea');
-                noteInput.oninput = () => { task.note = noteInput.value; triggerAutoSave(); };
+                noteInput.oninput = () => { task.note = noteInput.value; saveData(); };
                 container.appendChild(card);
             });
         }
 
         function clearText() { if(confirm("内容をリセットしますか？")) { document.getElementById('day-input').value = ""; handleTextInput(); } }
+
+        function exportData() {
+            const dataStr = JSON.stringify(days);
+            const blob = new Blob([dataStr], { type: "application/json" });
+            const tempInput = document.createElement("textarea");
+            tempInput.value = dataStr;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempInput);
+            alert("データをJSONテキストとしてコピーしました。\nメモ帳などに保存するか、他のデバイスのインポート機能に貼り付けてください。");
+        }
+
+        function importData() {
+            const input = prompt("インポートするJSONデータを貼り付けてください:");
+            if (input) {
+                try {
+                    const parsed = JSON.parse(input);
+                    if (Array.isArray(parsed)) {
+                        days = parsed;
+                        saveData();
+                        location.reload();
+                    } else { throw new Error(); }
+                } catch (e) { alert("無効なデータ形式です。"); }
+            }
+        }
 
         window.onload = loadData;
     </script>
